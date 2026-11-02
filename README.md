@@ -27,6 +27,7 @@ This is a Chromium browser extension inspired by the Onetab extension. The goal 
 
 - Click the extension icon to save your current tabs.
 - Access saved tabs from the popup interface. The main LaterList view lives in a pinned tab and is restored automatically when the extension loads or reloads; actions reuse that tab instead of opening new ones. When the current tab URL is already saved, the popup shows each matching copy with its tab and container path and lets you remove copies one by one.
+- While using **Save** or **Save and close**, the popup status panel shows each save step as it runs. The same messages are written to the browser extension console with the `[LaterList Popup]` prefix for troubleshooting.
 - In the Trash tab, click **Delete all permanently** to remove every trashed link after confirming. This action cannot be undone.
 - When you save tabs, live pages are extracted before the saved links are finalized. Discarded/hibernated tabs are not post-processed in the background after sending. Unsupported schemes (non-http/https) are skipped. Configure host rules under Settings > Rules; add a name, CSS selector, and extraction options for each selector. Invalid CSS selectors are ignored.
 - If the storage quota is exceeded, the extension automatically trims heavy metadata fields (like iframe lists, extra images, summaries, and keywords). All links are preserved.

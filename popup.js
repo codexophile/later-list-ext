@@ -22,6 +22,7 @@ let selectedImageUrls = [];
 
 let savedCopiesState = [];
 let previewExtractionPromise = null;
+let saveStatusLog = [];
 
 function extractionRuleMatchesHost(host, hostname) {
   if (host === '*') return true;
@@ -93,6 +94,24 @@ function setStatus(text) {
   if (!el) return;
   el.textContent = text || '';
   if (text) setTimeout(() => (el.textContent = ''), 2000);
+}
+
+/**
+ * Adds an ordered save-progress message to the popup and developer console.
+ *
+ * @param {string} message Progress or completion message to record.
+ * @param {boolean} reset Whether to start a new progress log.
+ * @returns {void}
+ * @example
+ * appendSaveStatus('Extracting page metadata');
+ */
+function appendSaveStatus(message, reset = false) {
+  if (reset) saveStatusLog = [];
+  if (!message) return;
+  saveStatusLog.push(message);
+  const el = document.getElementById('status');
+  if (el) el.textContent = saveStatusLog.join('\n');
+  console.log(`[LaterList Popup] ${message}`);
 }
 
 function setBusy(isBusy) {
@@ -542,10 +561,19 @@ async function saveToSelection({ closeTabAfterSave }) {
   const containerId = containerSelect?.value || undefined;
 
   setBusy(true);
+  appendSaveStatus(
+    closeTabAfterSave ? 'Starting save and close...' : 'Starting save...',
+    true,
+  );
   try {
-    if (previewExtractionPromise) await previewExtractionPromise;
+    if (previewExtractionPromise) {
+      appendSaveStatus('Waiting for preview extraction to finish...');
+      await previewExtractionPromise;
+      appendSaveStatus('Preview extraction complete');
+    }
 
     // Extract metadata from the current tab (images already extracted in preview via background)
+    appendSaveStatus('Preparing page metadata...');
     let publishedAt = null;
     let description = null;
     let summary = null;
@@ -563,6 +591,7 @@ async function saveToSelection({ closeTabAfterSave }) {
       : [];
     if (typeof currentPage.tabId === 'number') {
       try {
+        appendSaveStatus('Extracting page metadata from the active tab...');
         const metaResults = await chrome.scripting.executeScript({
           target: { tabId: currentPage.tabId },
           function: () => {
@@ -795,8 +824,12 @@ async function saveToSelection({ closeTabAfterSave }) {
           ruleExtracted = meta.ruleExtracted;
         }
         console.log('[LaterList] Extracted metadata:', meta);
+        appendSaveStatus('Page metadata extracted');
       } catch (error) {
         console.log('[LaterList] Metadata extraction failed:', error);
+        appendSaveStatus(
+          `Metadata extraction skipped: ${error?.message || 'unknown error'}`,
+        );
       }
     }
 
@@ -807,6 +840,7 @@ async function saveToSelection({ closeTabAfterSave }) {
         : previewData.imageUrls || [];
     const finalImageUrl = finalImageUrls.length > 0 ? finalImageUrls[0] : null;
 
+    appendSaveStatus('Saving the link to LaterList...');
     const result = await chrome.runtime.sendMessage({
       type: 'laterlist:addLink',
       payload: {
@@ -831,15 +865,19 @@ async function saveToSelection({ closeTabAfterSave }) {
     });
 
     if (result?.error) {
-      setStatus(result.error);
+      appendSaveStatus(`Save failed: ${result.error}`);
       return;
     }
+    appendSaveStatus('Link saved');
 
     // Notify view.html to refresh
+    appendSaveStatus('Refreshing the LaterList view...');
     await chrome.runtime.sendMessage({ type: 'laterlist:updateView' });
+    appendSaveStatus('Loading saved-copy information...');
     await loadSavedCopies();
 
     if (closeTabAfterSave) {
+      appendSaveStatus('Closing the current tab...');
       const tabIdToClose =
         typeof currentPage.tabId === 'number'
           ? currentPage.tabId
@@ -850,13 +888,14 @@ async function saveToSelection({ closeTabAfterSave }) {
         await chrome.tabs.remove(tabIdToClose);
         return;
       }
-      setStatus('Saved (could not close tab)');
+      appendSaveStatus('Saved (could not close tab)');
       return;
     }
 
-    setStatus('Saved');
-  } catch {
-    setStatus('Save failed');
+    appendSaveStatus('Save complete');
+  } catch (error) {
+    appendSaveStatus(`Save failed: ${error?.message || 'unknown error'}`);
+    console.error('[LaterList Popup] Save failed:', error);
   } finally {
     setBusy(false);
   }

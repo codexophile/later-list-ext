@@ -22,6 +22,7 @@ const DEFAULT_EXTRACTION_RULES = [];
 const DEFAULT_SETTINGS = {
   containerNameFormat: 'ddd, MMM DD, YYYY at HHmm Hrs',
   sendAllTabsDestination: '', // Empty means first tab
+  actionClickBehavior: 'popup',
   urlCleanup: DEFAULT_URL_CLEANUP,
   extractionRules: DEFAULT_EXTRACTION_RULES,
   gist: {
@@ -34,6 +35,8 @@ const DEFAULT_SETTINGS = {
 
 function mergeSettings(raw = {}) {
   const merged = { ...DEFAULT_SETTINGS, ...raw };
+  merged.actionClickBehavior =
+    raw.actionClickBehavior === 'sidebar' ? 'sidebar' : 'popup';
   merged.urlCleanup = { ...DEFAULT_URL_CLEANUP, ...(raw.urlCleanup || {}) };
   if (Array.isArray(raw.extractionRules)) {
     merged.extractionRules = raw.extractionRules;
@@ -492,6 +495,36 @@ function trimDataToQuota(data) {
 async function getSettings() {
   const stored = await chrome.storage.local.get('laterlistSettings');
   return mergeSettings(stored.laterlistSettings || {});
+}
+
+/**
+ * Applies the configured behavior for the extension toolbar button.
+ *
+ * @returns {Promise<void>} Resolves after the popup or side panel is configured.
+ * @example
+ * await configureActionBehavior();
+ */
+async function configureActionBehavior() {
+  const settings = await getSettings();
+  const useSidebar = settings.actionClickBehavior === 'sidebar';
+
+  if (useSidebar) {
+    await chrome.sidePanel.setOptions({
+      path: 'popup.html?mode=sidebar',
+      enabled: true,
+    });
+    await chrome.sidePanel.setPanelBehavior({
+      openPanelOnActionClick: true,
+    });
+    await chrome.action.setPopup({ popup: '' });
+    return;
+  }
+
+  await chrome.sidePanel.setPanelBehavior({
+    openPanelOnActionClick: false,
+  });
+  await chrome.action.setPopup({ popup: 'popup.html' });
+  await chrome.sidePanel.setOptions({ enabled: false });
 }
 
 // Automatic metadata extraction on page load has been disabled.
@@ -1560,6 +1593,7 @@ function createContextMenus() {
 
 chrome.runtime.onInstalled.addListener(async () => {
   await getData();
+  await configureActionBehavior();
   createContextMenus();
   await ensureViewTab({ activate: true, reload: true, pinned: true });
   // Set a pleasant badge background for the saved indicator
@@ -1570,6 +1604,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 chrome.runtime.onStartup.addListener(async () => {
+  await configureActionBehavior();
   createContextMenus();
   await ensureViewTab({ activate: true, reload: true, pinned: true });
 });
@@ -1784,6 +1819,12 @@ chrome.tabs.onActivated.addListener(async activeInfo => {
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') return;
+
+  if (changes.laterlistSettings) {
+    configureActionBehavior().catch(err => {
+      console.error('[LaterList] Failed to apply extension button setting:', err);
+    });
+  }
 
   const changedRelevant =
     changes.readLaterData ||

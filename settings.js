@@ -19,6 +19,7 @@ const DEFAULT_EXTRACTION_RULES = [];
 const DEFAULT_SETTINGS = {
   containerNameFormat: 'ddd, MMM DD, YYYY at HHmm Hrs',
   sendAllTabsDestination: '', // Empty means first tab
+  actionClickBehavior: 'popup',
   urlCleanup: DEFAULT_URL_CLEANUP,
   extractionRules: DEFAULT_EXTRACTION_RULES,
   gist: {
@@ -31,6 +32,8 @@ const DEFAULT_SETTINGS = {
 
 function mergeSettings(raw = {}) {
   const merged = { ...DEFAULT_SETTINGS, ...raw };
+  merged.actionClickBehavior =
+    raw.actionClickBehavior === 'sidebar' ? 'sidebar' : 'popup';
   merged.urlCleanup = { ...DEFAULT_URL_CLEANUP, ...(raw.urlCleanup || {}) };
   if (Array.isArray(raw.extractionRules)) {
     merged.extractionRules = raw.extractionRules;
@@ -454,6 +457,11 @@ async function populateDestinationTabs(settingsOverride) {
 async function loadAndPopulateSettings() {
   const settings = await loadSettings();
 
+  const actionClickSelect = document.getElementById('action-click-behavior');
+  if (actionClickSelect) {
+    actionClickSelect.value = settings.actionClickBehavior;
+  }
+
   const formatInput = document.getElementById('container-format');
   if (formatInput) {
     formatInput.value = settings.containerNameFormat;
@@ -478,9 +486,17 @@ async function loadAndPopulateSettings() {
   if (autoEl) autoEl.checked = !!settings.gist?.autoSync;
 }
 
+/**
+ * Saves the settings currently selected in the settings page.
+ *
+ * @returns {Promise<void>} Resolves after the settings save attempt completes.
+ * @example
+ * await handleSave();
+ */
 async function handleSave() {
   const formatInput = document.getElementById('container-format');
   const destinationSelect = document.getElementById('destination-tab');
+  const actionClickSelect = document.getElementById('action-click-behavior');
   const saveButton = document.getElementById('save-settings');
 
   if (!formatInput || !destinationSelect) return;
@@ -489,6 +505,8 @@ async function handleSave() {
     containerNameFormat:
       formatInput.value.trim() || DEFAULT_SETTINGS.containerNameFormat,
     sendAllTabsDestination: destinationSelect.value,
+    actionClickBehavior:
+      actionClickSelect?.value === 'sidebar' ? 'sidebar' : 'popup',
     urlCleanup: getUrlCleanupFromInputs(),
     extractionRules: collectExtractionRules(),
   };

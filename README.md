@@ -20,13 +20,13 @@ This is a Chromium browser extension inspired by the Onetab extension. The goal 
 ## Installation
 
 1. Clone the repository.
-2. Load the extension in Chrome via `chrome://extensions`.
+2. Use Chrome 116 or newer, then load the extension via `chrome://extensions`.
 3. Enable Developer Mode and load the unpacked extension.
 
 ## Usage
 
-- Click the extension icon to save your current tabs.
-- Access saved tabs from the popup interface. The main LaterList view lives in a pinned tab and is restored automatically when the extension loads or reloads; actions reuse that tab instead of opening new ones. When the current tab URL is already saved, the popup shows each matching copy with its tab and container path and lets you remove copies one by one.
+- Click the extension icon to open the popup or sidebar. Choose **Show popup** or **Show sidebar** under Settings > Send All Tabs > Extension Button Action. The sidebar uses the same save controls, preview, tab and container selectors, and tab-sending actions as the popup, in a full-height layout.
+- Access saved tabs from the popup or sidebar interface. The main LaterList view lives in a pinned tab and is restored automatically when the extension loads or reloads; actions reuse that tab instead of opening new ones. When the current tab URL is already saved, the popup and sidebar show each matching copy with its tab and container path and let you remove copies one by one.
 - While using **Save** or **Save and close**, the popup status panel shows each save step as it runs. The same messages are written to the browser extension console with the `[LaterList Popup]` prefix for troubleshooting.
 - In the Trash tab, click **Delete all permanently** to remove every trashed link after confirming. This action cannot be undone.
 - When you save tabs, live pages are extracted before the saved links are finalized. Discarded/hibernated tabs are not post-processed in the background after sending. Unsupported schemes (non-http/https) are skipped. Configure host rules under Settings > Rules; add a name, CSS selector, and extraction options for each selector. Invalid CSS selectors are ignored.

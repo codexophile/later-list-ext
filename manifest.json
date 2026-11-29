@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "LaterList",
   "version": "0.1.0",
+  "minimum_chrome_version": "116",
   "description": "Save and organize tabs into tabs/containers with trash and import/export.",
   "permissions": [
     "storage",
@@ -9,7 +10,8 @@
     "contextMenus",
     "activeTab",
     "scripting",
-    "notifications"
+    "notifications",
+    "sidePanel"
   ],
   "host_permissions": [
     "<all_urls>"

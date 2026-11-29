@@ -696,3 +696,28 @@ body.popup-body {
   max-width: none;
   width: auto;
 }
+
+html.sidebar-window,
+html.sidebar-window body {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  overflow: auto;
+}
+
+body.sidebar-body {
+  min-width: 0;
+  max-width: none;
+  min-height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+body.sidebar-body .laterlist-shell {
+  width: 100%;
+  max-width: none;
+  min-height: calc(100vh - 16px);
+  box-sizing: border-box;
+  overflow: visible;
+  align-content: start;
+}

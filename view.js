@@ -46,6 +46,7 @@ const DEFAULT_URL_CLEANUP = {
 const DEFAULT_SETTINGS = {
   containerNameFormat: 'ddd, MMM DD, YYYY at HHmm Hrs',
   sendAllTabsDestination: '',
+  actionClickBehavior: 'popup',
   urlCleanup: DEFAULT_URL_CLEANUP,
 };
 

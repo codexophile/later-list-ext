@@ -1,5 +1,10 @@
 // popup.js
 
+if (new URLSearchParams(window.location.search).get('mode') === 'sidebar') {
+  document.documentElement.classList.add('sidebar-window');
+  document.body.classList.add('sidebar-body');
+}
+
 let currentPage = {
   url: '',
   title: '',

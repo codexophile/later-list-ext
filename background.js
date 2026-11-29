@@ -1115,7 +1115,20 @@ async function addLink({
   container.links.push(newLink);
   console.log('[LaterList Background] Link saved:', newLink);
   await saveData(data);
-  return newLink;
+  const savedCopy = {
+    tabId: tab.id,
+    tabName: tab.name,
+    containerId: container.id,
+    containerName: container.name,
+    linkId: newLink.id,
+    title: newLink.title,
+    url: newLink.url,
+    savedAt: newLink.savedAt,
+  };
+  return {
+    link: newLink,
+    savedCopy,
+  };
 }
 
 function absolutizeUrl(url, base) {
@@ -1628,12 +1641,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message?.type === 'laterlist:addLink') {
     addLink(message.payload)
-      .then(link => {
+      .then(savedCopy => {
         // If the sender has a tab, refresh the badge for that tab
         if (sender?.tab?.id && message.payload?.url) {
           refreshTabActionState(sender.tab.id, message.payload.url);
         }
-        sendResponse({ link });
+        sendResponse({ link: savedCopy.link, savedCopy });
       })
       .catch(err => sendResponse({ error: err?.message }));
     return true;

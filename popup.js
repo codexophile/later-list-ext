@@ -183,7 +183,16 @@ async function updateLinkCount() {
   if (pill) pill.textContent = totalLinks;
 }
 
-async function loadSavedCopies() {
+/**
+ * Loads or renders saved copies of the current page URL.
+ *
+ * @param {Array<Object>|null} savedCopies Optional already-loaded copies. When
+ * provided, storage is not queried again.
+ * @returns {Promise<void>}
+ * @example
+ * await loadSavedCopies([newSavedCopy]);
+ */
+async function loadSavedCopies(savedCopies = null) {
   const panel = document.getElementById('saved-copies-panel');
   const listEl = document.getElementById('saved-copies-list');
   const emptyEl = document.getElementById('saved-copies-empty');
@@ -199,15 +208,19 @@ async function loadSavedCopies() {
     return;
   }
 
-  try {
-    const response = await chrome.runtime.sendMessage({
-      type: 'laterlist:getSavedLinksForUrl',
-      payload: { url: currentPage.url },
-    });
+  if (Array.isArray(savedCopies)) {
+    savedCopiesState = savedCopies;
+  } else {
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: 'laterlist:getSavedLinksForUrl',
+        payload: { url: currentPage.url },
+      });
 
-    savedCopiesState = response?.savedLinks || [];
-  } catch {
-    savedCopiesState = [];
+      savedCopiesState = response?.savedLinks || [];
+    } catch {
+      savedCopiesState = [];
+    }
   }
 
   countEl.textContent = String(savedCopiesState.length);
@@ -870,12 +883,6 @@ async function saveToSelection({ closeTabAfterSave }) {
     }
     appendSaveStatus('Link saved');
 
-    // Notify view.html to refresh
-    appendSaveStatus('Refreshing the LaterList view...');
-    await chrome.runtime.sendMessage({ type: 'laterlist:updateView' });
-    appendSaveStatus('Loading saved-copy information...');
-    await loadSavedCopies();
-
     if (closeTabAfterSave) {
       appendSaveStatus('Closing the current tab...');
       const tabIdToClose =
@@ -884,6 +891,11 @@ async function saveToSelection({ closeTabAfterSave }) {
           : (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
               ?.id;
 
+      // The view can refresh independently; do not make tab closing wait for it.
+      chrome.runtime
+        .sendMessage({ type: 'laterlist:updateView' })
+        .catch(() => {});
+
       if (typeof tabIdToClose === 'number') {
         await chrome.tabs.remove(tabIdToClose);
         return;
@@ -891,6 +903,15 @@ async function saveToSelection({ closeTabAfterSave }) {
       appendSaveStatus('Saved (could not close tab)');
       return;
     }
+
+    // Notify view.html to refresh
+    appendSaveStatus('Refreshing the LaterList view...');
+    await chrome.runtime.sendMessage({ type: 'laterlist:updateView' });
+    appendSaveStatus('Loading saved-copy information...');
+    const updatedCopies = result.savedCopy
+      ? [result.savedCopy, ...savedCopiesState]
+      : null;
+    await loadSavedCopies(updatedCopies);
 
     appendSaveStatus('Save complete');
   } catch (error) {

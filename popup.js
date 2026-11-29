@@ -159,30 +159,6 @@ function formatSavedCopyDate(savedAt) {
   }
 }
 
-async function updateLinkCount() {
-  const response = await chrome.runtime.sendMessage({
-    type: 'laterlist:getData',
-  });
-
-  const data = response?.data;
-  let totalLinks = 0;
-
-  if (data?.tabs) {
-    data.tabs.forEach(tab => {
-      if (tab.containers) {
-        tab.containers.forEach(container => {
-          if (container.links) {
-            totalLinks += container.links.length;
-          }
-        });
-      }
-    });
-  }
-
-  const pill = document.getElementById('link-count');
-  if (pill) pill.textContent = totalLinks;
-}
-
 /**
  * Loads or renders saved copies of the current page URL.
  *
@@ -280,7 +256,6 @@ async function loadSavedCopies(savedCopies = null) {
 
         setStatus('Removed');
         await loadSavedCopies();
-        await updateLinkCount();
         await chrome.runtime.sendMessage({ type: 'laterlist:updateView' });
       } catch {
         removeBtn.disabled = false;
@@ -992,12 +967,6 @@ async function sendTabsAround(direction) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  try {
-    await updateLinkCount();
-  } catch {
-    // Non-blocking if count fails
-  }
-
   document.getElementById('open-view')?.addEventListener('click', () => {
     chrome.runtime.openOptionsPage();
   });

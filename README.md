@@ -25,7 +25,7 @@ This is a Chromium browser extension inspired by the Onetab extension. The goal 
 
 ## Usage
 
-- Click the extension icon to open the popup or sidebar. Choose **Show popup** or **Show sidebar** under Settings > Send All Tabs > Extension Button Action. The sidebar uses the same save controls, preview, tab and container selectors, and tab-sending actions as the popup, in a full-height layout.
+- Click the extension icon to open the popup or sidebar. Choose **Show popup** or **Show sidebar** under Settings > Send All Tabs > Extension Button Action. In the Destination section, click a tab button, then click a container button; the container choices update to match the selected tab. The sidebar uses the same save controls, preview, tab and container buttons, and tab-sending actions as the popup, in a full-height layout.
 - Access saved tabs from the popup or sidebar interface. The main LaterList view lives in a pinned tab and is restored automatically when the extension loads or reloads; actions reuse that tab instead of opening new ones. When the current tab URL is already saved, the popup and sidebar show each matching copy with its tab and container path and let you remove copies one by one.
 - While using **Save** or **Save and close**, the popup status panel shows each save step as it runs. The same messages are written to the browser extension console with the `[LaterList Popup]` prefix for troubleshooting.
 - In the Trash tab, click **Delete all permanently** to remove every trashed link after confirming. This action cannot be undone.

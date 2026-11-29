@@ -136,14 +136,41 @@ function setBusy(isBusy) {
   if (settingsBtn) settingsBtn.disabled = isBusy;
 }
 
-function populateSelect(selectEl, options, selectedId) {
-  selectEl.replaceChildren();
+/**
+ * Renders selectable options as accessible buttons in a selection grid.
+ *
+ * @param {HTMLElement} gridEl - The element that contains the option buttons.
+ * @param {Array<{id: string|number, label: string, disabled?: boolean}>} options - Options to render.
+ * @param {string|number} selectedId - The ID of the initially selected option.
+ * @param {(id: string|number) => void} [onSelect] - Called after an option is selected.
+ * @returns {void}
+ * @example
+ * ```js
+ * populateSelectionGrid(tabGrid, tabs, activeTabId, updateContainers);
+ * ```
+ */
+function populateSelectionGrid(gridEl, options, selectedId, onSelect) {
+  gridEl.replaceChildren();
+  gridEl.dataset.selectedId = String(selectedId ?? '');
   options.forEach(opt => {
-    const option = document.createElement('option');
-    option.value = opt.id;
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'laterlist-popup__selection-button';
+    option.dataset.optionId = String(opt.id);
     option.textContent = opt.label;
-    if (opt.id === selectedId) option.selected = true;
-    selectEl.appendChild(option);
+    option.disabled = Boolean(opt.disabled);
+    option.setAttribute(
+      'aria-pressed',
+      String(!option.disabled && String(opt.id) === gridEl.dataset.selectedId),
+    );
+    option.addEventListener('click', () => {
+      gridEl.dataset.selectedId = option.dataset.optionId;
+      gridEl.querySelectorAll('.laterlist-popup__selection-button').forEach(button => {
+        button.setAttribute('aria-pressed', String(button === option));
+      });
+      onSelect?.(opt.id);
+    });
+    gridEl.appendChild(option);
   });
 }
 
@@ -507,10 +534,19 @@ async function loadCurrentTab() {
   if (urlEl) urlEl.textContent = currentPage.url;
 }
 
+/**
+ * Loads tabs and renders tab and container selection button grids.
+ *
+ * @returns {Promise<void>}
+ * @example
+ * ```js
+ * await loadDataAndPopulatePickers();
+ * ```
+ */
 async function loadDataAndPopulatePickers() {
-  const tabSelect = document.getElementById('tab-select');
-  const containerSelect = document.getElementById('container-select');
-  if (!tabSelect || !containerSelect) return;
+  const tabGrid = document.getElementById('tab-select');
+  const containerGrid = document.getElementById('container-select');
+  if (!tabGrid || !containerGrid) return;
 
   const response = await chrome.runtime.sendMessage({
     type: 'laterlist:getData',
@@ -519,10 +555,14 @@ async function loadDataAndPopulatePickers() {
   const data = response?.data;
   const tabs = data?.tabs || [];
   if (!tabs.length) {
-    populateSelect(tabSelect, [{ id: '', label: 'No tabs found' }], '');
-    populateSelect(
-      containerSelect,
-      [{ id: '', label: 'No containers found' }],
+    populateSelectionGrid(
+      tabGrid,
+      [{ id: '', label: 'No tabs found', disabled: true }],
+      '',
+    );
+    populateSelectionGrid(
+      containerGrid,
+      [{ id: '', label: 'No containers found', disabled: true }],
       '',
     );
     return;
@@ -530,28 +570,36 @@ async function loadDataAndPopulatePickers() {
 
   const tabOptions = tabs.map(tab => ({ id: tab.id, label: tab.name }));
   const selectedTabId = tabOptions[0].id;
-  populateSelect(tabSelect, tabOptions, selectedTabId);
-
   const updateContainers = () => {
-    const selectedTab = tabs.find(t => t.id === tabSelect.value) || tabs[0];
+    const selectedTab = tabs.find(t => String(t.id) === tabGrid.dataset.selectedId) || tabs[0];
     const containers = selectedTab?.containers || [];
     const containerOptions = containers.length
       ? containers.map(c => ({ id: c.id, label: c.name }))
-      : [{ id: '', label: 'No containers (will create on save)' }];
-    populateSelect(containerSelect, containerOptions, containerOptions[0].id);
+      : [{ id: '', label: 'No containers (will create on save)', disabled: true }];
+    populateSelectionGrid(containerGrid, containerOptions, containerOptions[0].id);
   };
 
-  tabSelect.addEventListener('change', updateContainers);
+  populateSelectionGrid(tabGrid, tabOptions, selectedTabId, updateContainers);
   updateContainers();
 }
 
+/**
+ * Saves the active page into the currently selected tab and container.
+ *
+ * @param {{closeTabAfterSave: boolean}} options - Whether to close the active tab after saving.
+ * @returns {Promise<void>}
+ * @example
+ * ```js
+ * await saveToSelection({ closeTabAfterSave: false });
+ * ```
+ */
 async function saveToSelection({ closeTabAfterSave }) {
   if (!currentPage.url) return setStatus('No active tab URL found');
 
-  const tabSelect = document.getElementById('tab-select');
-  const containerSelect = document.getElementById('container-select');
-  const tabId = tabSelect?.value || undefined;
-  const containerId = containerSelect?.value || undefined;
+  const tabGrid = document.getElementById('tab-select');
+  const containerGrid = document.getElementById('container-select');
+  const tabId = tabGrid?.dataset.selectedId || undefined;
+  const containerId = containerGrid?.dataset.selectedId || undefined;
 
   setBusy(true);
   appendSaveStatus(

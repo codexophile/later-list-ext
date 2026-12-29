@@ -203,6 +203,15 @@ function positionStatusOverlay(overlay) {
   overlay.style.visibility = prevVisibility || '';
 }
 
+/**
+ * Displays saved-link details near the pointer, including preview images.
+ * @param {Object} linkData Saved-link data to display.
+ * @returns {void}
+ * @example
+ * ```js
+ * showStatusOverlay({ title: 'Example', url: 'https://example.com' });
+ * ```
+ */
 function showStatusOverlay(linkData) {
   if (dragHoverSwitch.isDragging) return;
   const overlay = createStatusOverlay();
@@ -238,11 +247,11 @@ function showStatusOverlay(linkData) {
 
     if (images.length === 1) {
       // Single image: just show it
-      content += `<img src="${images[0]}" alt="Page preview" class="status-overlay-image" onerror="this.style.display='none'">`;
+      content += `<img src="${images[0]}" alt="Page preview" class="status-overlay-image">`;
     } else {
       // Multiple images: show main + navigation
       content += `<div class="status-overlay-main-image-wrapper">`;
-      content += `<img src="${images[0]}" alt="Page preview" class="status-overlay-image status-overlay-main-image" data-index="0" onerror="this.style.display='none'">`;
+      content += `<img src="${images[0]}" alt="Page preview" class="status-overlay-image status-overlay-main-image" data-index="0">`;
       content += `</div>`;
 
       content += `<div class="status-overlay-thumb-strip">`;
@@ -374,6 +383,7 @@ function showStatusOverlay(linkData) {
   }
 
   overlay.innerHTML = content;
+  hideBrokenPreviewImages(overlay);
 
   // Place the overlay near the cursor to avoid covering hovered content
   overlay.style.visibility = 'hidden';
@@ -443,6 +453,15 @@ function ensureDetailOverlay() {
   return overlay;
 }
 
+/**
+ * Builds the HTML content for a saved-link detail overlay.
+ * @param {Object} linkData Saved-link data to display.
+ * @returns {string} Markup for the detail overlay.
+ * @example
+ * ```js
+ * const markup = buildDetailContent({ title: 'Example', url: 'https://example.com' });
+ * ```
+ */
 function buildDetailContent(linkData) {
   const images = getLinkImages(linkData);
   let content = '';
@@ -451,10 +470,10 @@ function buildDetailContent(linkData) {
   if (images.length > 0) {
     content += `<div class="status-overlay-gallery detail-overlay-gallery">`;
     if (images.length === 1) {
-      content += `<img src="${images[0]}" alt="Page preview" class="status-overlay-image" onerror="this.style.display='none'">`;
+      content += `<img src="${images[0]}" alt="Page preview" class="status-overlay-image">`;
     } else {
       content += `<div class="status-overlay-main-image-wrapper">`;
-      content += `<img src="${images[0]}" alt="Page preview" class="status-overlay-image status-overlay-main-image" data-index="0" onerror="this.style.display='none'">`;
+      content += `<img src="${images[0]}" alt="Page preview" class="status-overlay-image status-overlay-main-image" data-index="0">`;
       content += `</div>`;
       content += `<div class="status-overlay-thumb-strip">`;
       images.forEach((img, idx) => {
@@ -641,12 +660,39 @@ function wireDetailGallery(overlay, images) {
   if (thumbs.length > 0) thumbs[0].classList.add('active');
 }
 
+/**
+ * Displays the detailed saved-link overlay.
+ * @param {Object} linkData Saved-link data to display.
+ * @returns {void}
+ * @example
+ * ```js
+ * showDetailOverlay({ title: 'Example', url: 'https://example.com' });
+ * ```
+ */
 function showDetailOverlay(linkData) {
   const overlay = ensureDetailOverlay();
   const images = getLinkImages(linkData);
   overlay._body.innerHTML = buildDetailContent(linkData);
+  hideBrokenPreviewImages(overlay._body);
   wireDetailGallery(overlay, images);
   overlay.style.display = 'flex';
+}
+
+/**
+ * Hides preview images that fail to load without using inline event handlers.
+ * @param {Element} container The overlay containing the preview images.
+ * @returns {void}
+ * @example
+ * ```js
+ * hideBrokenPreviewImages(document.querySelector('.detail-overlay-body'));
+ * ```
+ */
+function hideBrokenPreviewImages(container) {
+  container.querySelectorAll('.status-overlay-image').forEach(image => {
+    image.addEventListener('error', () => {
+      image.style.display = 'none';
+    });
+  });
 }
 
 function hideDetailOverlay() {
